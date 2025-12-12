@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Generated outputs (keep structure, ignore contents)
+output/generated_tcl/*.tcl
+output/yosys_logs/*.log
+output/sim/*.vcd
+output/sim/*.vvp
+output/reports/*.txt
+output/reports/*.md
+output/*.json
+
+# But keep the output directories
+!output/.gitkeep
+!output/generated_tcl/.gitkeep
+!output/yosys_logs/.gitkeep
+!output/sim/.gitkeep
+!output/reports/.gitkeep
+
+# Claude Code
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

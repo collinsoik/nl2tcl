@@ -1,0 +1,61 @@
+User: Read my counter.v file and show statistics
+TCL:
+read_verilog counter.v
+stat
+
+---
+
+User: Synthesize top.v for iCE40 FPGA and output to netlist.json
+TCL:
+read_verilog top.v
+synth_ice40
+write_json netlist.json
+
+---
+
+User: Synthesize my design for ECP5 and save the netlist
+TCL:
+read_verilog design.v
+synth_ecp5
+write_json output.json
+
+---
+
+User: Load alu.v and cpu.v, set cpu as top module and show the schematic
+TCL:
+read_verilog alu.v
+read_verilog cpu.v
+hierarchy -top cpu
+synth
+show
+
+---
+
+User: Run synthesis on blinky.v and save as synth_blinky.v
+TCL:
+read_verilog blinky.v
+synth
+write_verilog synth_blinky.v
+
+---
+
+User: Check if my uart.v has syntax errors
+TCL:
+read_verilog uart.v
+hierarchy -check
+stat
+
+---
+
+User: read designs/blinky.v and show stats
+TCL:
+read_verilog designs/blinky.v
+stat
+
+---
+
+User: synthesize designs/counter.v for ice40 and save to output/counter.json
+TCL:
+read_verilog designs/counter.v
+synth_ice40
+write_json output/counter.json
