@@ -22,8 +22,20 @@ class TCLGenerator:
             print(f"Warning: Prompt file not found: {path}")
             return ""
 
-    def generate_tcl(self, user_request: str) -> str:
-        """Generate TCL from natural language request."""
+    def generate_tcl(self, user_request: str, timeout: int = 120) -> str:
+        """
+        Generate TCL from natural language request.
+
+        Args:
+            user_request: Natural language description of what to do
+            timeout: Timeout in seconds for model generation (default 120)
+
+        Returns:
+            Generated TCL commands
+
+        Raises:
+            ModelTimeoutError: If the model takes longer than timeout seconds
+        """
         # Construct full prompt with few-shot examples
         full_prompt = f"""{self.few_shot}
 
@@ -34,7 +46,8 @@ TCL:
 """
         response = self.client.generate(
             prompt=full_prompt,
-            system=self.system_prompt
+            system=self.system_prompt,
+            timeout=timeout
         )
 
         # Clean up response

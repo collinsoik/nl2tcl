@@ -7,6 +7,17 @@ from typing import Optional, Generator
 from config import Config
 
 
+class ModelTimeoutError(Exception):
+    """Raised when model generation times out."""
+    def __init__(self, timeout_seconds: int, model: str):
+        self.timeout_seconds = timeout_seconds
+        self.model = model
+        super().__init__(
+            f"Model '{model}' timed out after {timeout_seconds} seconds. "
+            "The model may be too large for your system."
+        )
+
+
 class OllamaClient:
     """Wrapper for Ollama local API."""
 
@@ -37,8 +48,19 @@ class OllamaClient:
             return []
 
     def generate(self, prompt: str, system: Optional[str] = None,
-                 stream: bool = False) -> str:
-        """Generate completion from prompt."""
+                 stream: bool = False, timeout: int = 120) -> str:
+        """
+        Generate completion from prompt.
+
+        Args:
+            prompt: The prompt to send to the model
+            system: Optional system prompt
+            stream: Whether to stream the response
+            timeout: Timeout in seconds (default 120)
+
+        Raises:
+            ModelTimeoutError: If the model takes longer than timeout seconds
+        """
         payload = {
             "model": self.model,
             "prompt": prompt,
@@ -47,11 +69,16 @@ class OllamaClient:
         if system:
             payload["system"] = system
 
-        response = requests.post(
-            self.generate_endpoint,
-            json=payload,
-            timeout=120  # 2 minute timeout for generation
-        )
+        try:
+            response = requests.post(
+                self.generate_endpoint,
+                json=payload,
+                timeout=timeout
+            )
+        except requests.exceptions.ReadTimeout:
+            raise ModelTimeoutError(timeout, self.model)
+        except requests.exceptions.Timeout:
+            raise ModelTimeoutError(timeout, self.model)
 
         if response.status_code != 200:
             raise Exception(f"Ollama error: {response.status_code} - {response.text}")

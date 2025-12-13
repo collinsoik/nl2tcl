@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from config import Config
-from ollama_client import OllamaClient
+from ollama_client import OllamaClient, ModelTimeoutError
 from tcl_generator import TCLGenerator
 from tcl_validator import TCLValidator
 from yosys_executor import YosysExecutor
@@ -343,13 +343,14 @@ def natural_language_mode(deps):
     print("  - 'read my blinky design and show statistics'")
     print("  - 'synthesize blinky for iCE40'")
     print("  - 'check if my design has errors'")
-    print()
-    print("Type 'back' to return to menu.")
     print("-" * 60)
+
+    current_timeout = 120  # Default 2 minutes
 
     while True:
         print()
-        request = input("Your request: ").strip()
+        print("-" * 40)
+        request = input("Enter request (or 'back' for menu): ").strip()
 
         if not request:
             continue
@@ -361,9 +362,63 @@ def natural_language_mode(deps):
         available_files_str = ", ".join([str(f) for f in design_files])
         enhanced_request = f"{request}\n\n[Context: Available design files are: {available_files_str}. Use the full path when reading files.]"
 
-        # Generate TCL
+        # Generate TCL with timeout handling
         print("\nGenerating TCL...")
-        tcl = generator.generate_tcl(enhanced_request)
+        try:
+            tcl = generator.generate_tcl(enhanced_request, timeout=current_timeout)
+        except ModelTimeoutError as e:
+            print()
+            print("=" * 60)
+            print("  Model Timeout")
+            print("=" * 60)
+            print()
+            print(f"  The model '{e.model}' took longer than {e.timeout_seconds} seconds.")
+            print("  This usually means the model is too large for your system,")
+            print("  or the request is complex and needs more time.")
+            print()
+            print("  Options:")
+            print("    1) Switch to a smaller/different model")
+            print("    2) Retry with 5 minute timeout")
+            print("    3) Retry with 10 minute timeout")
+            print("    4) Return to main menu")
+            print()
+
+            choice = input("  Select [1]: ").strip() or "1"
+
+            if choice == "1":
+                # Switch model
+                prompt_model_selection()
+                # Reinitialize with new model
+                from importlib import reload
+                import config
+                reload(config)
+                client = OllamaClient()
+                generator = TCLGenerator(client)
+                print("\nModel switched. Please try your request again.")
+            elif choice == "2":
+                current_timeout = 300  # 5 minutes
+                print(f"\nTimeout set to 5 minutes. Retrying...")
+                try:
+                    tcl = generator.generate_tcl(enhanced_request, timeout=current_timeout)
+                except ModelTimeoutError:
+                    print("\nStill timed out. Consider switching to a smaller model.")
+                    continue
+            elif choice == "3":
+                current_timeout = 600  # 10 minutes
+                print(f"\nTimeout set to 10 minutes. Retrying...")
+                try:
+                    tcl = generator.generate_tcl(enhanced_request, timeout=current_timeout)
+                except ModelTimeoutError:
+                    print("\nStill timed out. Consider switching to a smaller model.")
+                    continue
+            else:
+                # Return to menu
+                break
+
+            if choice in ("2", "3"):
+                pass  # tcl was set in the retry block
+            else:
+                continue  # Model was switched, ask for new request
 
         print("\n--- Generated TCL ---")
         print(tcl)
