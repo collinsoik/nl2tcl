@@ -368,14 +368,20 @@ def get_hardware_tier() -> Tuple[str, int, str]:
             return "low", vram_gb, f"NVIDIA {nvidia['name']} ({vram_gb}GB VRAM)"
 
     # Check for Apple Silicon
+    # Note: Unified memory is shared with OS/apps, so use conservative thresholds
+    # compared to dedicated GPU VRAM
     apple = detect_apple_gpu()
     if apple:
         mem_gb = apple["unified_memory_gb"]
-        if mem_gb >= 16:
+        if mem_gb >= 48:
+            # 48GB+ unified: M1/M2/M3 Max or Ultra - can run large models
             return "high", mem_gb, f"{apple['chip']} ({mem_gb}GB unified memory)"
-        elif mem_gb >= 8:
+        elif mem_gb >= 32:
+            # 32GB unified: Can comfortably run 14B-20B models
             return "medium", mem_gb, f"{apple['chip']} ({mem_gb}GB unified memory)"
         else:
+            # <32GB unified (8GB, 16GB, 24GB): Recommend smaller models
+            # 16GB can run 7B well, 14B with swapping
             return "low", mem_gb, f"{apple['chip']} ({mem_gb}GB unified memory)"
 
     # Fallback to system RAM
