@@ -45,6 +45,51 @@ MODEL_RECOMMENDATIONS = {
 
 
 # =============================================================================
+# Python Dependency Check
+# =============================================================================
+
+def check_python_dependencies() -> bool:
+    """
+    Check if required Python packages are installed.
+    Returns True if all dependencies are available, False otherwise.
+    """
+    missing = []
+
+    try:
+        import requests
+    except ImportError:
+        missing.append("requests")
+
+    if missing:
+        print()
+        print("=" * 70)
+        print("  Missing Python Dependencies")
+        print("=" * 70)
+        print()
+        print(f"  Missing packages: {', '.join(missing)}")
+        print()
+        print("  Please set up a virtual environment and install dependencies:")
+        print()
+        print("  " + "-" * 60)
+        print("  # Create virtual environment")
+        print("  python3 -m venv venv")
+        print()
+        print("  # Activate it")
+        print("  source venv/bin/activate  # macOS/Linux")
+        print()
+        print("  # Install dependencies")
+        print("  pip install -r requirements.txt")
+        print()
+        print("  # Then run setup again")
+        print("  python3 setup.py")
+        print("  " + "-" * 60)
+        print()
+        return False
+
+    return True
+
+
+# =============================================================================
 # Utility Functions
 # =============================================================================
 
@@ -742,6 +787,10 @@ def run_setup(force: bool = False, non_interactive: bool = False,
     Returns:
         True if setup completed successfully
     """
+    # Check Python dependencies first
+    if not check_python_dependencies():
+        return False
+
     # Check if already completed
     if check_setup_complete() and not force:
         print()
