@@ -1,5 +1,6 @@
 """Generate Yosys TCL from natural language using Ollama."""
 
+import re
 from pathlib import Path
 from ollama_client import OllamaClient
 from config import Config
@@ -61,7 +62,11 @@ TCL:
 
     def _clean_tcl_output(self, raw_output: str) -> str:
         """Clean and normalize TCL output from LLM."""
-        lines = raw_output.strip().split('\n')
+        # Remove thinking blocks from models like deepseek-r1, qwen-qwq
+        # Handles <think>...</think>, <thinking>...</thinking>, etc.
+        cleaned = re.sub(r'<think(?:ing)?[^>]*>.*?</think(?:ing)?>', '', raw_output, flags=re.DOTALL | re.IGNORECASE)
+
+        lines = cleaned.strip().split('\n')
         clean_lines = []
 
         for line in lines:
