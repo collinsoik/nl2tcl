@@ -3,7 +3,7 @@
 class Config:
     # Ollama settings
     OLLAMA_HOST = "http://localhost:11434"
-    DEFAULT_MODEL = "qwen2.5-coder:14b"
+    DEFAULT_MODEL = "gpt-oss:20b"
 
     # Yosys settings
     YOSYS_PATH = "yosys"
