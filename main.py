@@ -44,10 +44,113 @@ def check_first_run():
             print("Run 'python3 setup.py' to complete setup later.\n")
 
 
+def prompt_model_selection():
+    """Prompt user to continue with current model or switch."""
+    print(f"\nCurrent model: {Config.DEFAULT_MODEL}")
+    response = input("Press Enter to continue, or 'm' to switch models: ").strip().lower()
+
+    if response != 'm':
+        return  # Continue with current model
+
+    # Import setup functions (lazy import to avoid circular deps)
+    try:
+        from setup import (
+            get_installed_models,
+            pull_ollama_model,
+            update_config_model,
+            get_hardware_tier,
+            MODEL_RECOMMENDATIONS,
+            check_ollama_running
+        )
+    except ImportError:
+        print("\nERROR: setup.py not found. Cannot switch models.")
+        return
+
+    # Check Ollama is running
+    if not check_ollama_running():
+        print("\nOllama is not running. Start it with: ollama serve")
+        return
+
+    # Show installed models
+    installed = get_installed_models()
+    tier, _, _ = get_hardware_tier()
+    recommendations = MODEL_RECOMMENDATIONS.get(tier, MODEL_RECOMMENDATIONS["medium"])
+
+    print("\n" + "-" * 40)
+    print("Model Selection")
+    print("-" * 40)
+
+    options = []
+
+    if installed:
+        print("\n  Installed models:")
+        for i, model in enumerate(installed, 1):
+            current = " (current)" if model == Config.DEFAULT_MODEL else ""
+            print(f"    {i}) {model}{current}")
+            options.append(("installed", model))
+
+    # Add recommended models not already installed
+    not_installed = [(name, desc) for name, desc in recommendations if name not in installed]
+    if not_installed:
+        print(f"\n  Recommended for {tier.upper()} tier (will download):")
+        for name, desc in not_installed:
+            idx = len(options) + 1
+            print(f"    {idx}) {name} - {desc}")
+            options.append(("pull", name))
+
+    # Custom option
+    custom_idx = len(options) + 1
+    print(f"\n    {custom_idx}) Enter custom model name")
+
+    # Get selection
+    print()
+    choice = input("  Select [1]: ").strip()
+    if not choice:
+        choice = "1"
+
+    try:
+        idx = int(choice) - 1
+        if idx == len(options):
+            # Custom model
+            custom = input("  Enter model name (e.g., llama2:7b): ").strip()
+            if custom:
+                if custom not in installed:
+                    print(f"\n  Pulling {custom}...")
+                    if not pull_ollama_model(custom):
+                        print("  Failed to pull model.")
+                        return
+                update_config_model(custom)
+                # Reload config
+                from importlib import reload
+                import config
+                reload(config)
+                print(f"\nUsing model: {custom}")
+        elif 0 <= idx < len(options):
+            action, model = options[idx]
+            if action == "pull":
+                print(f"\n  Pulling {model}...")
+                if not pull_ollama_model(model):
+                    print("  Failed to pull model.")
+                    return
+            update_config_model(model)
+            # Reload config
+            from importlib import reload
+            import config
+            reload(config)
+            print(f"\nUsing model: {model}")
+        else:
+            print("  Invalid selection, keeping current model.")
+    except ValueError:
+        print("  Invalid selection, keeping current model.")
+
+
 def main():
     """Main entry point - interactive menu."""
     # Check for first-run setup
     check_first_run()
+
+    # Offer to switch models
+    prompt_model_selection()
 
     print_banner()
 
