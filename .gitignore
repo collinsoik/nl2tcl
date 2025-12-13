@@ -39,6 +39,9 @@ output/*.json
 # Claude Code
 .claude/
 
+# Setup marker (user-specific)
+.setup_complete
+
 # OS
 .DS_Store
 Thumbs.db

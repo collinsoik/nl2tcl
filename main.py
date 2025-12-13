@@ -13,9 +13,42 @@ from yosys_executor import YosysExecutor
 # Folder where user puts their Verilog designs
 DESIGNS_FOLDER = Path("designs")
 
+# Setup marker file
+SETUP_MARKER = Path(__file__).parent / ".setup_complete"
+
+
+def check_first_run():
+    """Check if this is first run and setup is needed."""
+    if not SETUP_MARKER.exists():
+        print()
+        print("=" * 60)
+        print("  First-time setup required!")
+        print("=" * 60)
+        print()
+
+        response = input("Run setup wizard now? [Y/n]: ").strip().lower()
+        if response in ('', 'y', 'yes'):
+            try:
+                from setup import run_setup
+                success = run_setup()
+                if not success:
+                    print("\nSetup failed. Please fix issues and try again.")
+                    sys.exit(1)
+                print("\nSetup complete! Starting NL2TCL...\n")
+            except ImportError:
+                print("\nERROR: setup.py not found!")
+                print("Please run: python3 setup.py")
+                sys.exit(1)
+        else:
+            print("\nSkipping setup. Some features may not work.")
+            print("Run 'python3 setup.py' to complete setup later.\n")
+
 
 def main():
     """Main entry point - interactive menu."""
+    # Check for first-run setup
+    check_first_run()
+
     print_banner()
 
     # Ensure designs folder exists
